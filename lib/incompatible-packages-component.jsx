@@ -7,6 +7,8 @@ const REBUILD_FAILED = "rebuild-failed";
 const REBUILD_SUCCEEDED = "rebuild-succeeded";
 
 module.exports = class IncompatiblePackagesComponent {
+  static singletonKey = "incompatible-packages:main";
+
   constructor(packageManager, { state } = {}) {
     this.state = state || {
       views: new Set(),
@@ -69,7 +71,7 @@ module.exports = class IncompatiblePackagesComponent {
   }
 
   getSingletonKey() {
-    return "incompatible-packages:main";
+    return IncompatiblePackagesComponent.singletonKey;
   }
 
   updateViews() {
@@ -77,7 +79,7 @@ module.exports = class IncompatiblePackagesComponent {
   }
 
   destroy() {
-    if (this.destroyed) return;
+    if (this.destroyed) return this.destructionPromise;
     this.destroyed = true;
     this.scrollbarNavigation?.dispose();
     this.state.views.delete(this);
@@ -86,7 +88,8 @@ module.exports = class IncompatiblePackagesComponent {
       this.populateHandle = null;
     }
     this.element?.removeEventListener("click", this.handleClick);
-    return etch.destroy(this);
+    this.destructionPromise = etch.destroy(this);
+    return this.destructionPromise;
   }
 
   render() {
