@@ -39,7 +39,7 @@ module.exports = class IncompatiblePackagesComponent {
     this.state.views.add(this);
     this.packageManager = packageManager;
     etch.initialize(this);
-    this.scrollbarNavigation = lumine.scrollbars.bindNavigation(this.element);
+    this.scrollbarNavigation = lumine.scrollbars.bindNavigation(this.element, { wheel: true });
 
     if (state) {
       // The new surface observes the existing work without starting it again.

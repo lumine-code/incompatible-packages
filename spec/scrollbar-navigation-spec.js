@@ -26,7 +26,7 @@ describe("incompatible package report scrollbar navigation", () => {
     view.loaded = true;
     await view.updateViews();
     expect(view.element).toBe(scrollport);
-    expect(bind).toHaveBeenCalledOnceWith(scrollport);
+    expect(bind).toHaveBeenCalledOnceWith(scrollport, { wheel: true });
     const reveal = spyOn(lumine.scrollbars, "reveal");
     lumine.commands.dispatch(scrollport, "core:page-down");
     expect(reveal).toHaveBeenCalledOnceWith(scrollport);
