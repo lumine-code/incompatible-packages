@@ -1,6 +1,5 @@
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const etch = require("@lumine-code/etch");
 const IncompatiblePackagesComponent = require("../../lib/incompatible-packages-component");
 
@@ -102,7 +101,7 @@ describe("IncompatiblePackagesComponent", () => {
 
       await etchScheduler.getNextUpdatePromise();
 
-      assert.ok(element.querySelectorAll(".incompatible-package").length === 0);
+      assert.equal(element.querySelectorAll(".incompatible-package").length, 0);
       assert.equal(element.querySelector("button"), null);
     });
   });
@@ -239,10 +238,9 @@ describe("IncompatiblePackagesComponent", () => {
         element
           .querySelector(".incompatible-package:nth-child(2) button")
           .dispatchEvent(new CustomEvent("click", { bubbles: true }));
-        assert.ok(
-          lumine.workspace.open.mock.calls.some((call) =>
-            isDeepStrictEqual(call.arguments, ["lumine://config/packages/incompatible-2"]),
-          ),
+        globalThis.assertCalledWith(
+          lumine.workspace.open,
+          "lumine://config/packages/incompatible-2",
         );
       });
     });

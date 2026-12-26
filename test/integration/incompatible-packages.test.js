@@ -1,6 +1,5 @@
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const path = require("path");
 const { createRequire } = require("node:module");
 let IncompatiblePackagesComponent, StatusIconComponent;
@@ -71,12 +70,7 @@ describe("Incompatible packages", () => {
       element.dispatchEvent(new MouseEvent("click", { button: 2 }));
       assert.equal(dispatch.mock.callCount(), 0);
       element.click();
-      assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          dispatch.mock.calls,
-          [element, menu[0].command],
-        ),
-      );
+      globalThis.assertCalledWith(dispatch, element, menu[0].command);
     });
 
     describe("clicking the icon", () => {

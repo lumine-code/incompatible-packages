@@ -28,16 +28,10 @@ describe("incompatible package report scrollbar navigation", () => {
     view.loaded = true;
     await view.updateViews();
     assert.equal(view.element, scrollport);
-    assert.deepEqual(
-      bind.mock.calls.map((call) => call.arguments),
-      [[scrollport, { wheel: true }]],
-    );
+    assert.deepEqual(globalThis.callArgs(bind), [[scrollport, { wheel: true }]]);
     const reveal = t.mock.method(lumine.scrollbars, "reveal", () => {});
     lumine.commands.dispatch(scrollport, "core:page-down");
-    assert.deepEqual(
-      reveal.mock.calls.map((call) => call.arguments),
-      [[scrollport]],
-    );
+    assert.deepEqual(globalThis.callArgs(reveal), [[scrollport]]);
     reveal.mock.resetCalls();
     await view.updateViews();
     assert.equal(reveal.mock.callCount(), 0);
