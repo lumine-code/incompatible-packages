@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -6,8 +8,7 @@ describe("native compatibility diagnostic boundaries", () => {
   let directory, optional, statusBar;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     directory = fs.realpathSync.native(
       fs.mkdtempSync(path.join(os.tmpdir(), "native-report-owned-")),
     );
@@ -54,33 +55,35 @@ describe("native compatibility diagnostic boundaries", () => {
         tile.getItem()?.element?.classList.contains("incompatible-packages-status"),
       );
 
-  it("does not load unused bindings during startup but finds them in the explicitly opened report", async () => {
-    const inspect = spyOn(optional, "isCompatible").and.callThrough();
+  it("does not load unused bindings during startup but finds them in the explicitly opened report", async (t) => {
+    const inspect = t.mock.method(optional, "isCompatible");
     await lumine.packages.activatePackage("incompatible-packages");
     await new Promise(setImmediate);
 
-    expect(optional.mainActivated).toBeTrue();
-    expect(inspect).not.toHaveBeenCalled();
-    expect(icons(statusBar)).toEqual([]);
+    assert.equal(optional.mainActivated, true);
+    assert.equal(inspect.mock.callCount(), 0);
+    assert.deepEqual(icons(statusBar), []);
     const view = await lumine.workspace.open("lumine://incompatible-packages");
     await lumine.views.getNextUpdatePromise();
-    expect(inspect).toHaveBeenCalled();
-    expect(view.incompatiblePackages).toContain(optional);
-    expect(optional.incompatibleModules[0].name).toBe("unused-native");
-    expect(view.element.textContent).toContain("unused-native");
+    assert.ok(inspect.mock.callCount() > 0);
+    assert.ok(view.incompatiblePackages.includes(optional));
+    assert.equal(optional.incompatibleModules[0].name, "unused-native");
+    assert.ok(view.element.textContent.includes("unused-native"));
   });
 
   for (const phase of ["loadError", "activationError"]) {
-    it(`reports a known ${phase} without inspecting optional native dependencies`, async () => {
+    it(`reports a known ${phase} without inspecting optional native dependencies`, async (t) => {
       optional[phase] = Object.assign(new Error("Known native load failure"), {
         code: "ERR_DLOPEN_FAILED",
       });
-      const inspect = spyOn(optional, "isCompatible").and.throwError("Unexpected startup scan");
+      const inspect = t.mock.method(optional, "isCompatible", () => {
+        throw new Error("Unexpected startup scan");
+      });
       await lumine.packages.activatePackage("incompatible-packages");
       await new Promise(setImmediate);
 
-      expect(inspect).not.toHaveBeenCalled();
-      expect(icons(statusBar).length).toBe(1);
+      assert.equal(inspect.mock.callCount(), 0);
+      assert.equal(icons(statusBar).length, 1);
     });
   }
 });

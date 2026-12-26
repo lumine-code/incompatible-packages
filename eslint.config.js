@@ -73,7 +73,7 @@ const jsx = {
 const runtimeModules = ["lumine", "electron"];
 
 module.exports = [
-  { ignores: ["spec/fixtures/**", "demo/**"] },
+  { ignores: ["test/fixtures/**", "demo/**"] },
   js.configs.recommended,
   n.configs["flat/recommended-script"],
   {
@@ -121,13 +121,9 @@ module.exports = [
     },
   },
   {
-    // Jasmine specs run in the editor's test runner; they load fixtures by paths
-    // the resolver can't follow and use the runner's fake-clock helper.
-    files: ["spec/**", "**/*-spec.js"],
+    files: ["test/integration/**"],
     languageOptions: {
       globals: {
-        ...globals.jasmine,
-        advanceClock: "readonly",
         // Waiting primitives injected onto `window` by the editor's spec harness.
         conditionPromise: "readonly",
         emitterEventPromise: "readonly",

@@ -1,14 +1,15 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 describe("Incompatible Packages rejected rebuilds", () => {
   let view, directory, temporary, packs;
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.resolveTo();
-    spyOn(lumine.application, "openWindow").and.resolveTo();
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
     temporary = fs.realpathSync.native(os.tmpdir());
     directory = fs.realpathSync.native(fs.mkdtempSync(path.join(temporary, "rebuild-owned-")));
     packs = [];
@@ -21,16 +22,16 @@ describe("Incompatible Packages rejected rebuilds", () => {
       );
       fs.writeFileSync(path.join(target, "main.js"), "module.exports = {};\n");
       const pack = lumine.packages.loadPackage(target);
-      spyOn(pack, "isCompatible").and.returnValue(false);
+      t.mock.method(pack, "isCompatible", () => false);
       pack.incompatibleModules = [];
-      spyOn(pack, "runRebuildProcess").and.callFake((finish) =>
+      t.mock.method(pack, "runRebuildProcess", (finish) =>
         finish({ code: 0, stdout: "", stderr: "" }),
       );
       packs.push(pack);
     }
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("incompatible-packages");
-    spyOn(lumine.packages, "getLoadedPackages").and.returnValue(packs);
+    t.mock.method(lumine.packages, "getLoadedPackages", () => packs);
     view = await lumine.workspace.open("lumine://incompatible-packages");
     await lumine.views.getNextUpdatePromise();
   });
@@ -47,36 +48,46 @@ describe("Incompatible Packages rejected rebuilds", () => {
     fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   });
   it("reports a rejected real Package rebuild and still rebuilds the next package", async () => {
-    packs[0].runRebuildProcess.and.throwError("Owned process construction failure");
-    await expectAsync(view.rebuildIncompatiblePackages()).toBeResolved();
+    packs[0].runRebuildProcess.mock.mockImplementation(() => {
+      throw new Error("Owned process construction failure");
+    });
+    await assert.doesNotReject(view.rebuildIncompatiblePackages());
     await require("@lumine-code/etch").update(view);
-    expect(packs[1].runRebuildProcess).toHaveBeenCalledTimes(1);
-    expect(view.rebuildInProgress).toBe(false);
-    expect(view.rebuiltPackageCount).toBe(1);
-    expect(view.element.querySelector(".incompatible-package .badge").textContent).toBe(
+    assert.equal(packs[1].runRebuildProcess.mock.callCount(), 1);
+    assert.equal(view.rebuildInProgress, false);
+    assert.equal(view.rebuiltPackageCount, 1);
+    assert.equal(
+      view.element.querySelector(".incompatible-package .badge").textContent,
       "Rebuild Failed",
     );
-    expect(view.element.querySelector(".incompatible-package pre").textContent).toContain(
-      "Owned process construction failure",
+    assert.ok(
+      view.element
+        .querySelector(".incompatible-package pre")
+        .textContent.includes("Owned process construction failure"),
     );
   });
   it("allows an ordinary later retry after every first rebuild rejects", async () => {
-    for (const pack of packs) pack.runRebuildProcess.and.throwError("Owned failed attempt");
-    await expectAsync(view.rebuildIncompatiblePackages()).toBeResolved();
-    await require("@lumine-code/etch").update(view);
-    expect(view.refs.rebuildButton.disabled).toBe(false);
     for (const pack of packs)
-      pack.runRebuildProcess.and.callFake((finish) => finish({ code: 0, stdout: "", stderr: "" }));
+      pack.runRebuildProcess.mock.mockImplementation(() => {
+        throw new Error("Owned failed attempt");
+      });
+    await assert.doesNotReject(view.rebuildIncompatiblePackages());
+    await require("@lumine-code/etch").update(view);
+    assert.equal(view.refs.rebuildButton.disabled, false);
+    for (const pack of packs)
+      pack.runRebuildProcess.mock.mockImplementation((finish) =>
+        finish({ code: 0, stdout: "", stderr: "" }),
+      );
     await view.rebuildIncompatiblePackages();
     await require("@lumine-code/etch").update(view);
-    expect(view.rebuiltPackageCount).toBe(2);
-    expect(view.element.textContent).toContain("2 of 2");
+    assert.equal(view.rebuiltPackageCount, 2);
+    assert.ok(view.element.textContent.includes("2 of 2"));
   });
   it("keeps ordinary successful real Package rebuilds working", async () => {
     await view.rebuildIncompatiblePackages();
     await require("@lumine-code/etch").update(view);
-    expect(view.rebuiltPackageCount).toBe(2);
-    expect(view.rebuildInProgress).toBe(false);
-    expect(view.element.textContent).toContain("2 of 2");
+    assert.equal(view.rebuiltPackageCount, 2);
+    assert.equal(view.rebuildInProgress, false);
+    assert.ok(view.element.textContent.includes("2 of 2"));
   });
 });

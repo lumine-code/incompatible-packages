@@ -1,5 +1,8 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
 const etch = require("@lumine-code/etch");
-const IncompatiblePackagesComponent = require("../lib/incompatible-packages-component");
+const IncompatiblePackagesComponent = require("../../lib/incompatible-packages-component");
 
 describe("IncompatiblePackagesComponent", () => {
   let packages, etchScheduler;
@@ -76,19 +79,19 @@ describe("IncompatiblePackagesComponent", () => {
       });
       let { element } = component;
 
-      expect(element.querySelectorAll(".incompatible-package").length).toEqual(0);
+      assert.deepEqual(element.querySelectorAll(".incompatible-package").length, 0);
 
       // A renderer frame can finish before the deferred Node package check.
       await new Promise(global.setImmediate);
       await etchScheduler.getNextUpdatePromise();
 
-      expect(element.querySelectorAll(".incompatible-package").length).toBeGreaterThan(0);
+      assert.ok(element.querySelectorAll(".incompatible-package").length > 0);
     });
   });
 
   describe("when there are no incompatible packages", () => {
     it("does not render incompatible packages or the rebuild button", async () => {
-      expect(packages[2].isCompatible()).toBe(true);
+      assert.equal(packages[2].isCompatible(), true);
       let compatiblePackages = [packages[2]];
 
       let component = new IncompatiblePackagesComponent({
@@ -99,8 +102,8 @@ describe("IncompatiblePackagesComponent", () => {
 
       await etchScheduler.getNextUpdatePromise();
 
-      expect(element.querySelectorAll(".incompatible-package").length).toBe(0);
-      expect(element.querySelector("button")).toBeNull();
+      assert.ok(element.querySelectorAll(".incompatible-package").length === 0);
+      assert.equal(element.querySelector("button"), null);
     });
   });
 
@@ -119,8 +122,8 @@ describe("IncompatiblePackagesComponent", () => {
       await etchScheduler.getNextUpdatePromise();
       let packageElement = element.querySelector(".incompatible-package:nth-child(2)");
 
-      expect(packageElement.querySelector(".badge").textContent).toBe("Rebuild Failed");
-      expect(packageElement.querySelector("pre").textContent).toBe("The build failed");
+      assert.equal(packageElement.querySelector(".badge").textContent, "Rebuild Failed");
+      assert.equal(packageElement.querySelector("pre").textContent, "The build failed");
     });
   });
 
@@ -134,8 +137,8 @@ describe("IncompatiblePackagesComponent", () => {
 
       await etchScheduler.getNextUpdatePromise();
 
-      expect(element.querySelectorAll(".incompatible-package").length).toEqual(2);
-      expect(element.querySelector("button")).not.toBeNull();
+      assert.deepEqual(element.querySelectorAll(".incompatible-package").length, 2);
+      assert.notEqual(element.querySelector("button"), null);
     });
 
     describe('when the "Rebuild All" button is clicked', () => {
@@ -145,31 +148,34 @@ describe("IncompatiblePackagesComponent", () => {
           getLoadedPackages: () => packages,
         });
         let { element } = component;
-        jasmine.attachToDOM(element);
+        globalThis.attachToDOM(element);
 
         await etchScheduler.getNextUpdatePromise();
 
         component.refs.rebuildButton.dispatchEvent(new CustomEvent("click", { bubbles: true }));
         await etchScheduler.getNextUpdatePromise(); // view update
 
-        expect(component.refs.rebuildButton.disabled).toBe(true);
+        assert.equal(component.refs.rebuildButton.disabled, true);
 
-        expect(packages[0].resolveRebuild).toBeDefined();
+        assert.notEqual(packages[0].resolveRebuild, undefined);
 
-        expect(element.querySelector(".incompatible-package:nth-child(1) .badge").textContent).toBe(
+        assert.equal(
+          element.querySelector(".incompatible-package:nth-child(1) .badge").textContent,
           "Rebuilding",
         );
-        expect(element.querySelector(".incompatible-package:nth-child(2) .badge")).toBeNull();
+        assert.equal(element.querySelector(".incompatible-package:nth-child(2) .badge"), null);
 
         packages[0].resolveRebuild({ code: 0 }); // simulate rebuild success
         await etchScheduler.getNextUpdatePromise(); // view update
 
-        expect(packages[1].resolveRebuild).toBeDefined();
+        assert.notEqual(packages[1].resolveRebuild, undefined);
 
-        expect(element.querySelector(".incompatible-package:nth-child(1) .badge").textContent).toBe(
+        assert.equal(
+          element.querySelector(".incompatible-package:nth-child(1) .badge").textContent,
           "Rebuild Succeeded",
         );
-        expect(element.querySelector(".incompatible-package:nth-child(2) .badge").textContent).toBe(
+        assert.equal(
+          element.querySelector(".incompatible-package:nth-child(2) .badge").textContent,
           "Rebuilding",
         );
 
@@ -179,59 +185,64 @@ describe("IncompatiblePackagesComponent", () => {
         }); // simulate rebuild failure
         await etchScheduler.getNextUpdatePromise(); // view update
 
-        expect(element.querySelector(".incompatible-package:nth-child(1) .badge").textContent).toBe(
+        assert.equal(
+          element.querySelector(".incompatible-package:nth-child(1) .badge").textContent,
           "Rebuild Succeeded",
         );
-        expect(element.querySelector(".incompatible-package:nth-child(2) .badge").textContent).toBe(
+        assert.equal(
+          element.querySelector(".incompatible-package:nth-child(2) .badge").textContent,
           "Rebuild Failed",
         );
-        expect(element.querySelector(".incompatible-package:nth-child(2) pre").textContent).toBe(
+        assert.equal(
+          element.querySelector(".incompatible-package:nth-child(2) pre").textContent,
           "This is an error from the test!",
         );
       });
 
-      it("displays a prompt to reload the editor when the packages finish rebuilding", async () => {
+      it("displays a prompt to reload the editor when the packages finish rebuilding", async (t) => {
         let component = new IncompatiblePackagesComponent({
           getActivePackages: () => packages,
           getLoadedPackages: () => packages,
         });
         let { element } = component;
-        jasmine.attachToDOM(element);
+        globalThis.attachToDOM(element);
         await etchScheduler.getNextUpdatePromise(); // view update
 
         component.refs.rebuildButton.dispatchEvent(new CustomEvent("click", { bubbles: true }));
-        expect(packages[0].resolveRebuild({ code: 0 }));
+        packages[0].resolveRebuild({ code: 0 });
         await new Promise(global.setImmediate);
-        expect(packages[1].resolveRebuild({ code: 0 }));
+        packages[1].resolveRebuild({ code: 0 });
 
         await etchScheduler.getNextUpdatePromise(); // view update
 
-        expect(component.refs.reloadButton).toBeDefined();
-        expect(element.querySelector(".alert").textContent).toMatch(/2 of 2/);
+        assert.notEqual(component.refs.reloadButton, undefined);
+        assert.match(element.querySelector(".alert").textContent, /2 of 2/);
 
-        spyOn(lumine.window, "reload");
+        t.mock.method(lumine.window, "reload", () => {});
         component.refs.reloadButton.dispatchEvent(new CustomEvent("click", { bubbles: true }));
-        expect(lumine.window.reload).toHaveBeenCalled();
+        assert.ok(lumine.window.reload.mock.callCount() > 0);
       });
     });
 
     describe('when the "Package Settings" button is clicked', () => {
-      it("opens the settings panel for the package", async () => {
+      it("opens the settings panel for the package", async (t) => {
         let component = new IncompatiblePackagesComponent({
           getActivePackages: () => packages,
           getLoadedPackages: () => packages,
         });
         let { element } = component;
-        jasmine.attachToDOM(element);
+        globalThis.attachToDOM(element);
 
         await etchScheduler.getNextUpdatePromise();
 
-        spyOn(lumine.workspace, "open");
+        t.mock.method(lumine.workspace, "open", () => {});
         element
           .querySelector(".incompatible-package:nth-child(2) button")
           .dispatchEvent(new CustomEvent("click", { bubbles: true }));
-        expect(lumine.workspace.open).toHaveBeenCalledWith(
-          "lumine://config/packages/incompatible-2",
+        assert.ok(
+          lumine.workspace.open.mock.calls.some((call) =>
+            isDeepStrictEqual(call.arguments, ["lumine://config/packages/incompatible-2"]),
+          ),
         );
       });
     });

@@ -1,3 +1,6 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
 const path = require("path");
 const { createRequire } = require("node:module");
 let IncompatiblePackagesComponent, StatusIconComponent;
@@ -33,11 +36,11 @@ describe("Incompatible packages", () => {
   });
 
   describe("when there are packages with incompatible native modules", () => {
-    beforeEach(async () => {
+    beforeEach(async (t) => {
       let incompatiblePackage = lumine.packages.loadPackage(
-        path.join(__dirname, "fixtures", "incompatible-package"),
+        path.join(__dirname, "../fixtures", "incompatible-package"),
       );
-      spyOn(incompatiblePackage, "isCompatible").and.returnValue(false);
+      t.mock.method(incompatiblePackage, "isCompatible", () => false);
       incompatiblePackage.compatible = false;
       incompatiblePackage.incompatibleModules = [];
       const pack = await lumine.packages.activatePackage("incompatible-packages");
@@ -50,22 +53,30 @@ describe("Incompatible packages", () => {
 
     it("adds an icon to the status bar", () => {
       const statusBarIcon = findStatusBarIcon(statusBar);
-      expect(statusBarIcon.constructor).toBe(StatusIconComponent);
+      assert.equal(statusBarIcon.constructor, StatusIconComponent);
     });
 
-    it("exposes the report in the context menu and leaves right-click free", () => {
+    it("exposes the report in the context menu and leaves right-click free", (t) => {
       const element = findStatusBarIcon(statusBar).element;
       const menu = lumine.contextMenu.templateForElement(element);
-      expect(menu.map((item) => item.command)).toEqual(["incompatible-packages:view"]);
+      assert.deepEqual(
+        menu.map((item) => item.command),
+        ["incompatible-packages:view"],
+      );
       const [tooltip] = lumine.tooltips.findTooltips(element);
-      expect(tooltip.options.keyBindingCommand).toBe("incompatible-packages:view");
-      expect(tooltip.options.keyBindingExtra).toBeUndefined();
-      expect(tooltip.getTitle()).toContain("Click to view the report.");
-      const dispatch = spyOn(lumine.commands, "dispatch");
+      assert.equal(tooltip.options.keyBindingCommand, "incompatible-packages:view");
+      assert.equal(tooltip.options.keyBindingExtra, undefined);
+      assert.ok(tooltip.getTitle().includes("Click to view the report."));
+      const dispatch = t.mock.method(lumine.commands, "dispatch", () => {});
       element.dispatchEvent(new MouseEvent("click", { button: 2 }));
-      expect(dispatch).not.toHaveBeenCalled();
+      assert.equal(dispatch.mock.callCount(), 0);
       element.click();
-      expect(dispatch).toHaveBeenCalledWith(element, menu[0].command);
+      assert.ok(
+        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
+          dispatch.mock.calls,
+          [element, menu[0].command],
+        ),
+      );
     });
 
     describe("clicking the icon", () => {
@@ -76,7 +87,7 @@ describe("Incompatible packages", () => {
         let activePaneItem;
         await conditionPromise(() => (activePaneItem = lumine.workspace.getActivePaneItem()));
 
-        expect(activePaneItem.constructor).toBe(IncompatiblePackagesComponent);
+        assert.equal(activePaneItem.constructor, IncompatiblePackagesComponent);
       });
 
       it("closes the view when the package is deactivated", async () => {
@@ -90,7 +101,7 @@ describe("Incompatible packages", () => {
 
         await lumine.packages.deactivatePackage("incompatible-packages");
 
-        expect(lumine.workspace.paneForItem(item)).toBeUndefined();
+        assert.equal(lumine.workspace.paneForItem(item), undefined);
       });
     });
   });
@@ -103,7 +114,7 @@ describe("Incompatible packages", () => {
     it("does not add an icon to the status bar", () => {
       let statusBarItemClasses = statusBar.getRightTiles().map((tile) => tile.getItem().className);
 
-      expect(statusBarItemClasses).not.toContain("incompatible-packages");
+      assert.ok(!statusBarItemClasses.includes("incompatible-packages"));
     });
   });
 });
