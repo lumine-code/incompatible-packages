@@ -23,9 +23,7 @@ describe("Incompatible package rebuild owner", () => {
     const loaded = t.mock.method(
       lumine.packages,
       "getLoadedPackages",
-      ((value) => () => {
-        return value;
-      })([pack]),
+      globalThis.mockResult.value([pack]),
     );
     view = await lumine.workspace.open("lumine://incompatible-packages");
     loaded.mock.mockImplementation(originalGetLoadedPackages);
