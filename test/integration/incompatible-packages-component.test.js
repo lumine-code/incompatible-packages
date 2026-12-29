@@ -80,9 +80,7 @@ describe("IncompatiblePackagesComponent", () => {
 
       assert.deepEqual(element.querySelectorAll(".incompatible-package").length, 0);
 
-      // A renderer frame can finish before the deferred Node package check.
-      await new Promise(global.setImmediate);
-      await etchScheduler.getNextUpdatePromise();
+      await component.whenReady();
 
       assert.ok(element.querySelectorAll(".incompatible-package").length > 0);
     });
@@ -99,7 +97,7 @@ describe("IncompatiblePackagesComponent", () => {
       });
       let { element } = component;
 
-      await etchScheduler.getNextUpdatePromise();
+      await component.whenReady();
 
       assert.equal(element.querySelectorAll(".incompatible-package").length, 0);
       assert.equal(element.querySelector("button"), null);
@@ -118,7 +116,7 @@ describe("IncompatiblePackagesComponent", () => {
       });
       let { element } = component;
 
-      await etchScheduler.getNextUpdatePromise();
+      await component.whenReady();
       let packageElement = element.querySelector(".incompatible-package:nth-child(2)");
 
       assert.equal(packageElement.querySelector(".badge").textContent, "Rebuild Failed");
@@ -134,7 +132,7 @@ describe("IncompatiblePackagesComponent", () => {
       });
       let { element } = component;
 
-      await etchScheduler.getNextUpdatePromise();
+      await component.whenReady();
 
       assert.deepEqual(element.querySelectorAll(".incompatible-package").length, 2);
       assert.notEqual(element.querySelector("button"), null);
@@ -149,7 +147,7 @@ describe("IncompatiblePackagesComponent", () => {
         let { element } = component;
         globalThis.attachToDOM(element);
 
-        await etchScheduler.getNextUpdatePromise();
+        await component.whenReady();
 
         component.refs.rebuildButton.dispatchEvent(new CustomEvent("click", { bubbles: true }));
         await etchScheduler.getNextUpdatePromise(); // view update
@@ -205,7 +203,7 @@ describe("IncompatiblePackagesComponent", () => {
         });
         let { element } = component;
         globalThis.attachToDOM(element);
-        await etchScheduler.getNextUpdatePromise(); // view update
+        await component.whenReady();
 
         component.refs.rebuildButton.dispatchEvent(new CustomEvent("click", { bubbles: true }));
         packages[0].resolveRebuild({ code: 0 });
@@ -232,7 +230,7 @@ describe("IncompatiblePackagesComponent", () => {
         let { element } = component;
         globalThis.attachToDOM(element);
 
-        await etchScheduler.getNextUpdatePromise();
+        await component.whenReady();
 
         t.mock.method(lumine.workspace, "open", () => {});
         element

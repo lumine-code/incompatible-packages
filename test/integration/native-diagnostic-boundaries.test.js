@@ -56,7 +56,10 @@ describe("native compatibility diagnostic boundaries", () => {
       );
 
   it("does not load unused bindings during startup but finds them in the explicitly opened report", async (t) => {
-    const inspect = t.mock.method(optional, "isCompatible");
+    const inspect = t.mock.method(
+      optional,
+      optional.checkCompatibility ? "checkCompatibility" : "isCompatible",
+    );
     await lumine.packages.activatePackage("incompatible-packages");
     await new Promise(setImmediate);
 
@@ -64,7 +67,7 @@ describe("native compatibility diagnostic boundaries", () => {
     assert.equal(inspect.mock.callCount(), 0);
     assert.deepEqual(icons(statusBar), []);
     const view = await lumine.workspace.open("lumine://incompatible-packages");
-    await lumine.views.getNextUpdatePromise();
+    await view.whenReady();
     assert.ok(inspect.mock.callCount() > 0);
     assert.ok(view.incompatiblePackages.includes(optional));
     assert.equal(optional.incompatibleModules[0].name, "unused-native");
@@ -79,6 +82,8 @@ describe("native compatibility diagnostic boundaries", () => {
       const inspect = t.mock.method(optional, "isCompatible", () => {
         throw new Error("Unexpected startup scan");
       });
+      if (optional.checkCompatibility)
+        t.mock.method(optional, "checkCompatibility", () => assert.fail("Unexpected startup scan"));
       await lumine.packages.activatePackage("incompatible-packages");
       await new Promise(setImmediate);
 

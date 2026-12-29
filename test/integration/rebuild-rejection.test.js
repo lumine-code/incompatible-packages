@@ -22,7 +22,7 @@ describe("Incompatible Packages rejected rebuilds", () => {
       );
       fs.writeFileSync(path.join(target, "main.js"), "module.exports = {};\n");
       const pack = lumine.packages.loadPackage(target);
-      t.mock.method(pack, "isCompatible", () => false);
+      pack.compatible = false;
       pack.incompatibleModules = [];
       t.mock.method(pack, "runRebuildProcess", (finish) =>
         finish({ code: 0, stdout: "", stderr: "" }),
@@ -33,7 +33,7 @@ describe("Incompatible Packages rejected rebuilds", () => {
     await lumine.packages.activatePackage("incompatible-packages");
     t.mock.method(lumine.packages, "getLoadedPackages", () => packs);
     view = await lumine.workspace.open("lumine://incompatible-packages");
-    await lumine.views.getNextUpdatePromise();
+    await view.whenReady();
   });
   afterEach(async () => {
     await view?.destroy();

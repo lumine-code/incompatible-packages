@@ -15,7 +15,6 @@ describe("incompatible package report scrollbar navigation", () => {
         rebuiltPackageCount: 0,
         loaded: false,
         incompatiblePackages: [],
-        populateHandle: null,
       },
     });
     globalThis.attachToDOM(view.element);

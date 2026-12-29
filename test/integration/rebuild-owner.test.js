@@ -28,7 +28,7 @@ describe("Incompatible package rebuild owner", () => {
     view = await lumine.workspace.open("lumine://incompatible-packages");
     loaded.mock.mockImplementation(originalGetLoadedPackages);
     rebuilds = t.mock.method(view, "rebuildIncompatiblePackages");
-    await lumine.views.getNextUpdatePromise();
+    await view.whenReady();
   });
   afterEach(async () => {
     for (const finish of finishes) finish({ code: 0, stderr: "" });
